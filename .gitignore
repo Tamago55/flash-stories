@@ -1,0 +1,10 @@
+node_modules/
+dist/
+*.csv
+*.zip
+*.log
+.env*
+.DS_Store
+datasets/
+backups/
+history.json
