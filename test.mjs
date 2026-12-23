@@ -1,3 +1,4 @@
+import { existsSync } from "node:fs";
 import { chromium } from "playwright";
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
@@ -259,11 +260,24 @@ try {
   await p.evaluate(() => navigator.serviceWorker.ready.then(() => true));
   await p.context().setOffline(true);
   await p.reload();
-  await p.waitForSelector(".film img");
+  await p.waitForSelector(".cover img");
   await click("Stories");
   await p.locator(".story").nth(1).click();
   await p.waitForFunction(() => tracks.some((a) => !a.loop && !a.paused));
   assert(await p.evaluate(() => tracks.some((a) => !a.loop && !a.paused)));
+  if (existsSync("Berlin-Diaries.zip")) {
+    await click("Settings");
+    await upload("Berlin-Diaries.zip");
+    assert.equal(
+      (await db("datasets")).find((x) => x.active).manifest.music_tracks.length,
+      3,
+    );
+    await click("Stories");
+    await p.locator(".story").nth(1).click();
+    await p.waitForFunction(() =>
+      tracks.some((a) => a.loop && a.duration > 40 && !a.paused),
+    );
+  }
   console.log("PASS");
 } finally {
   await b.close();
