@@ -1,13 +1,10 @@
-import { db, table, putFile } from "./db";
+import { db, table } from "./db";
 export async function seed() {
   if (
     (await table("settings").get("seed")) ||
     (await table("datasets").count())
   )
     return;
-  const images = await Promise.all(
-    [0, 1, 2].map(async (i) => (await fetch("./" + i + ".jpg")).blob()),
-  );
   await db.transaction("rw", db.tables, async () => {
     const id = "berlin",
       dataset_id = id;
@@ -59,7 +56,14 @@ export async function seed() {
       ],
     ].entries()) {
       const illustration = "illustrations/" + sequence + ".jpg";
-      await putFile(id, illustration, images[sequence]);
+      // These images are part of the offline app shell.
+      await table("assets").put({
+        dataset_id: id,
+        id: illustration,
+        path: illustration,
+        bundled: true,
+        mime_type: "image/jpeg",
+      });
       const target_vocabulary_ids = [];
       for (const w of words.split(";")) {
         const [form, lemma, english_meaning, article, plural] = w.split("|");

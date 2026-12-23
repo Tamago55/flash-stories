@@ -16,17 +16,32 @@ db.version(1).stores({
 export const table = (s: string) => db.table(s),
   list = (s: string, d: string) => table(s).where("dataset_id").equals(d);
 export const key = (d: string, s: string) => JSON.stringify([d, s]);
-export const asset = async (d: string, p: string) =>
-  (await table("assets").get([d, p]))?.blob as Blob;
-export async function putFile(d: string, path: string, blob: Blob) {
-  await table("assets").put({
-    dataset_id: d,
-    id: path,
-    path,
-    blob,
-    size: blob.size,
+// Keep Blob/File objects out of IndexedDB writes on mobile browsers.
+// Older databases can still contain native Blobs.
+export async function asset(d: string, p: string): Promise<Blob> {
+  const row = await table("assets").get([d, p]);
+  if (!row) throw Error("Missing media: " + p);
+  if (row.bundled && d === "berlin" && /^illustrations\/[012]\.jpg$/.test(p)) {
+    const response = await fetch("./" + p.split("/")[1]);
+    if (!response.ok) throw Error("Sample image unavailable");
+    return response.blob();
+  }
+  return row.blob ?? new Blob([row.bytes], { type: row.mime_type });
+}
+// Finish asynchronous file reads before opening a write transaction.
+export async function encodeFile(blob: Blob) {
+  return {
+    bytes: await blob.arrayBuffer(),
     mime_type: blob.type,
-  });
+    size: blob.size,
+  };
+}
+export async function putFile(
+  d: string,
+  path: string,
+  file: Awaited<ReturnType<typeof encodeFile>>,
+) {
+  await table("assets").put({ dataset_id: d, id: path, path, ...file });
 }
 export async function activate(id: string) {
   await table("datasets")

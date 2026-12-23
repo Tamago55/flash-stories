@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { db, table, putFile, activate, clearData } from "./db";
+import { db, table, encodeFile, putFile, activate, clearData } from "./db";
 import { moods, motions, scenes, type Scene } from "./schema";
 import { pack, unpack, media, types } from "./packages";
 import type { Data } from "./main";
@@ -16,7 +16,10 @@ async function prepare(file: File, folder: string) {
     throw Error("Unsupported file type or size");
   const blob = file.slice(0, file.size, types[ext]);
   await media(blob);
-  return { blob, path: folder + "/" + crypto.randomUUID() + "." + ext };
+  return {
+    file: await encodeFile(blob),
+    path: folder + "/" + crypto.randomUUID() + "." + ext,
+  };
 }
 export function Manager({
   data,
@@ -33,7 +36,7 @@ export function Manager({
     [scene, edit] = useState<Scene>();
   useEffect(() => {
     navigator.storage
-      ?.estimate()
+      ?.estimate?.()
       .then(({ usage: u, quota: q }) =>
         usage(
           Math.round((u || 0) / 1e6) +
@@ -59,7 +62,7 @@ export function Manager({
   }
   async function music(files: File[]) {
     const tracks = [...m.music_tracks],
-      items: { blob: Blob; path: string }[] = [];
+      items: Awaited<ReturnType<typeof prepare>>[] = [];
     for (const f of files) {
       const item = await prepare(f, "music");
       items.push(item);
@@ -70,14 +73,14 @@ export function Manager({
       });
     }
     await db.transaction("rw", table("assets"), table("datasets"), async () => {
-      for (const x of items) await putFile(d, x.path, x.blob);
+      for (const x of items) await putFile(d, x.path, x.file);
       await table("datasets").update(d, {
         manifest: { ...m, music_tracks: tracks },
       });
     });
   }
   async function save(form: FormData, s: Scene) {
-    const files: { blob: Blob; path: string }[] = [];
+    const files: Awaited<ReturnType<typeof prepare>>[] = [];
     const value = (k: string) => String(form.get(k) ?? "").trim();
     const updated = {
       ...s,
@@ -117,7 +120,7 @@ export function Manager({
     }
     const [valid] = scenes.parse([updated]);
     await db.transaction("rw", table("assets"), table("scenes"), async () => {
-      for (const f of files) await putFile(d, f.path, f.blob);
+      for (const f of files) await putFile(d, f.path, f.file);
       await table("scenes").put({ ...valid, dataset_id: d });
     });
   }

@@ -8,7 +8,16 @@ import {
 } from "@zip.js/zip.js";
 import { z } from "zod";
 import * as schema from "./schema";
-import { db, table, list, asset, putFile, activate, clearData } from "./db";
+import {
+  db,
+  table,
+  list,
+  asset,
+  encodeFile,
+  putFile,
+  activate,
+  clearData,
+} from "./db";
 configure({ useWebWorkers: false });
 export const types: Record<string, string> = {
   jpg: "image/jpeg",
@@ -240,7 +249,7 @@ export async function unpack(file: Blob, status: (s: string) => void) {
           const blob = await read(p);
           if (p.endsWith(".json")) JSON.parse(await blob.text());
           else await media(blob);
-          await putFile(stage, p.slice(pre.length), blob);
+          await putFile(stage, p.slice(pre.length), await encodeFile(blob));
           done += blob.size;
           status("Importing " + Math.round((done / total) * 100) + "%");
         }
@@ -285,7 +294,8 @@ export async function unpack(file: Blob, status: (s: string) => void) {
           "assets",
           stage,
         ).primaryKeys()) as string[][]) {
-          await putFile(id, p, await asset(stage, p));
+          const staged = await table("assets").get([stage, p]);
+          await table("assets").put({ ...staged, dataset_id: id });
           await table("assets").delete([stage, p]);
         }
       }

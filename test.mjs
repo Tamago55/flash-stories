@@ -47,6 +47,22 @@ try {
   p.on("pageerror", console.error);
   p.on("dialog", (d) => d.accept());
   await p.addInitScript(() => {
+    // Simulate mobile storage engines that cannot persist Blob/File values.
+    for (const method of ["put", "add"]) {
+      const original = IDBObjectStore.prototype[method];
+      IDBObjectStore.prototype[method] = function (row, ...args) {
+        if (
+          this.name === "assets" &&
+          Object.values(row).some((x) => x instanceof Blob)
+        ) {
+          throw new DOMException(
+            "Error preparing Blob/File data to be stored in object store",
+            "UnknownError",
+          );
+        }
+        return original.call(this, row, ...args);
+      };
+    }
     window.log = [];
     window.tracks = [];
     let active;
