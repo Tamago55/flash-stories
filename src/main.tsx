@@ -45,6 +45,8 @@ async function load() {
   return {
     sets,
     d,
+    stories: await table("stories").toArray(),
+    episodes: await list("episodes", d).sortBy("sequence"),
     m: set?.manifest as Manifest,
     scenes,
     words,
@@ -129,6 +131,7 @@ function App({ initial }: { initial: Data }) {
   const s = order.find((x) => x.id === id) ?? order[0];
   const pending = useRef(false);
   function open(n: number) {
+    window.scrollTo(0, 0);
     go(n);
     start(false);
     if (n !== 0) load().then(change);
@@ -245,9 +248,11 @@ function App({ initial }: { initial: Data }) {
           <>
             <div className="title">
               <h1>Stories</h1>
-              <small>{data.m.dataset_name}</small>
+              <small>
+                {data.episodes.length} episodes · {scenes.length} sentences
+              </small>
             </div>
-            {data.sets.length > 1 && (
+            {
               <label>
                 Story
                 <select
@@ -257,21 +262,21 @@ function App({ initial }: { initial: Data }) {
                     await reload();
                   }}
                 >
-                  {data.sets.map((set) => (
-                    <option key={set.id} value={set.id}>
-                      {set.name}
+                  {data.stories.map((set) => (
+                    <option key={set.dataset_id} value={set.dataset_id}>
+                      {set.title} · {set.kind}
                     </option>
                   ))}
                 </select>
               </label>
-            )}
+            }
             <div className="cover">
               <Picture s={order[0]} d={d} />
               <div>
                 <small>
                   {order[0].cefr_level} · {line.length} sentences
                 </small>
-                <h2>{episode || data.m.dataset_name}</h2>
+                <h2>{episode || data.m.story?.title || data.m.dataset_name}</h2>
               </div>
             </div>
             <label>
@@ -284,8 +289,10 @@ function App({ initial }: { initial: Data }) {
                 }}
               >
                 <option value="">All episodes</option>
-                {[...new Set(scenes.map((x) => x.episode_id))].map((x) => (
-                  <option key={x}>{x}</option>
+                {data.episodes.map((x) => (
+                  <option key={x.id} value={x.id}>
+                    {x.id} ({x.count})
+                  </option>
                 ))}
               </select>
             </label>
@@ -479,7 +486,32 @@ function Reader({
     [menu, setMenu] = useState(false),
     [settings, setSettings] = useState(false);
   const touch = useRef([0, 0]);
+  const reader = useRef<HTMLElement>(null);
+  React.useLayoutEffect(() => {
+    const el = reader.current!;
+    const area = el.querySelector<HTMLElement>(".swipe")!;
+    function update() {
+      area.classList.remove("dense", "compact");
+      for (const size of ["dense", "compact"]) {
+        if (area.scrollHeight <= area.clientHeight + 1) break;
+        area.classList.add(size);
+      }
+      el.classList.toggle(
+        "fits",
+        document.documentElement.scrollHeight <= window.innerHeight + 1,
+      );
+    }
+    const observer = new ResizeObserver(update);
+    observer.observe(el);
+    window.visualViewport?.addEventListener("resize", update);
+    update();
+    return () => {
+      observer.disconnect();
+      window.visualViewport?.removeEventListener("resize", update);
+    };
+  }, [serial, warning, player.musicError]);
   useEffect(() => {
+    window.scrollTo(0, 0);
     show(undefined);
     setMenu(false);
     setSettings(false);
@@ -496,7 +528,7 @@ function Reader({
   const Icon = [Layers, Loop][mode];
   const targets = words.filter((w) => s.target_vocabulary_ids.includes(w.id));
   return (
-    <article>
+    <article ref={reader}>
       <div className="bar">
         <button
           className="mode"
@@ -550,13 +582,20 @@ function Reader({
           touch.current = [e.touches[0].clientX, e.touches[0].clientY];
         }}
         onTouchEnd={(e) => {
-          if ((e.target as HTMLElement).closest("input,select")) return;
+          if (
+            e.touches.length ||
+            (e.target as HTMLElement).closest(
+              "input,select,.controls,.definition,.arrows",
+            )
+          )
+            return;
           const dx = e.changedTouches[0].clientX - touch.current[0],
             dy = e.changedTouches[0].clientY - touch.current[1];
           if (Math.max(Math.abs(dx), Math.abs(dy)) > 55) {
             if (Math.abs(dx) > Math.abs(dy)) {
               if (mode === 0) rate(dx > 0);
-            } else move(dy < 0 ? 1 : -1);
+            } else if (reader.current?.classList.contains("fits"))
+              move(dy < 0 ? 1 : -1);
           }
         }}
       >

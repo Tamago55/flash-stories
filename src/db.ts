@@ -53,6 +53,8 @@ export async function activate(id: string) {
 export async function clearData(d: string) {
   for (const t of ["characters", "vocabulary", "scenes", "assets"])
     await list(t, d).delete();
+  await table("stories").delete(d);
+  await list("episodes", d).delete();
   await table("datasets").delete(d);
 }
 const scheduler = fsrs();
@@ -140,3 +142,46 @@ export function feed(
   };
   return [...scenes].sort((a, b) => rank(a) - rank(b));
 }
+
+// A portable dataset owns one story. Episodes are local to that story.
+export async function indexStory(datasetId: string) {
+  const dataset = await table("datasets").get(datasetId);
+  const info = dataset.manifest.story ?? {
+    id: datasetId,
+    title: dataset.name,
+    kind: "listening",
+  };
+  const scenes: Scene[] = await list("scenes", datasetId).sortBy("sequence");
+  const episodes = new Map<
+    string,
+    { dataset_id: string; id: string; sequence: number; count: number }
+  >();
+  for (const scene of scenes) {
+    const record = episodes.get(scene.episode_id) ?? {
+      dataset_id: datasetId,
+      id: scene.episode_id,
+      sequence: scene.sequence,
+      count: 0,
+    };
+    record.count++;
+    episodes.set(record.id, record);
+  }
+  await list("episodes", datasetId).delete();
+  await table("episodes").bulkPut([...episodes.values()]);
+  await table("stories").put({
+    ...info,
+    dataset_id: datasetId,
+    episode_count: episodes.size,
+  });
+  await table("datasets").update(datasetId, { "manifest.story": info });
+}
+db.version(2)
+  .stores({
+    stories: "dataset_id,kind,id",
+    episodes: content,
+    scenes: content + ",[dataset_id+episode_id]",
+  })
+  .upgrade(async (tx) => {
+    for (const id of await tx.table("datasets").toCollection().primaryKeys())
+      await indexStory(String(id));
+  });

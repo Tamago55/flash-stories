@@ -32,6 +32,36 @@
           "minLength": 1,
           "maxLength": 10000
         },
+        "story": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 160,
+              "pattern": "^[^/\\\\:\\0]+$"
+            },
+            "title": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 10000
+            },
+            "kind": {
+              "default": "listening",
+              "type": "string",
+              "enum": [
+                "listening",
+                "speaking",
+                "writing",
+                "other"
+              ]
+            }
+          },
+          "required": [
+            "id",
+            "title"
+          ]
+        },
         "source_language": {
           "type": "string",
           "enum": [

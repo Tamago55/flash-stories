@@ -1,5 +1,13 @@
 import { useEffect, useState } from "react";
-import { db, table, encodeFile, putFile, activate, clearData } from "./db";
+import {
+  db,
+  indexStory,
+  table,
+  encodeFile,
+  putFile,
+  activate,
+  clearData,
+} from "./db";
 import { moods, motions, scenes, type Scene } from "./schema";
 import { pack, unpack, media, types } from "./packages";
 import type { Data } from "./main";
@@ -119,9 +127,10 @@ export function Manager({
       }
     }
     const [valid] = scenes.parse([updated]);
-    await db.transaction("rw", table("assets"), table("scenes"), async () => {
+    await db.transaction("rw", db.tables, async () => {
       for (const f of files) await putFile(d, f.path, f.file);
       await table("scenes").put({ ...valid, dataset_id: d });
+      await indexStory(d);
     });
   }
   return (
@@ -166,6 +175,34 @@ export function Manager({
           <strong>
             {x.name} · {x.version}
           </strong>
+          <label>
+            Story type
+            <select
+              value={x.manifest.story.kind}
+              onChange={(e) => {
+                const kind = e.target.value;
+                run(() =>
+                  db.transaction(
+                    "rw",
+                    table("datasets"),
+                    table("stories"),
+                    async () => {
+                      await table("datasets").update(x.id, {
+                        "manifest.story.kind": kind,
+                      });
+                      await table("stories").update(x.id, { kind });
+                    },
+                  ),
+                );
+              }}
+            >
+              {["listening", "speaking", "writing", "other"].map((kind) => (
+                <option key={kind} value={kind}>
+                  {kind[0].toUpperCase() + kind.slice(1)}
+                </option>
+              ))}
+            </select>
+          </label>
           <div className="tools">
             <button
               disabled={x.id === d}

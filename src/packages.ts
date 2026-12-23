@@ -17,6 +17,7 @@ import {
   putFile,
   activate,
   clearData,
+  indexStory,
 } from "./db";
 configure({ useWebWorkers: false });
 export const types: Record<string, string> = {
@@ -290,6 +291,7 @@ export async function unpack(file: Blob, status: (s: string) => void) {
           await table(name).bulkPut(
             items.map((x) => ({ ...x, dataset_id: id })),
           );
+        await indexStory(id);
         for (const [, p] of (await list(
           "assets",
           stage,

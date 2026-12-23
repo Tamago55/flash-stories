@@ -42,6 +42,15 @@ export const manifest = z.object({
   dataset_id: id,
   dataset_version: z.union([str, z.number()]).transform(String),
   dataset_name: str,
+  story: z
+    .object({
+      id,
+      title: str,
+      kind: z
+        .enum(["listening", "speaking", "writing", "other"])
+        .default("listening"),
+    })
+    .optional(),
   source_language: z.enum(["de", "de-DE"]),
   translation_language: z.enum(["en", "en-US"]),
   cefr_level: str,

@@ -157,7 +157,7 @@ article {
   right: 0;
 }
 .swipe {
-  touch-action: pinch-zoom;
+  touch-action: pan-y pinch-zoom;
 }
 .stage {
   position: relative;
@@ -497,7 +497,7 @@ output {
   main {
     width: 100%;
     max-width: 560px;
-    padding: 10px 15px 100px;
+    padding: 10px 15px calc(76px + env(safe-area-inset-bottom));
   }
   .bar {
     margin-bottom: 9px;
@@ -507,7 +507,13 @@ output {
   }
   .stage {
     aspect-ratio: auto;
-    height: clamp(210px, calc(100svh - 475px), 490px);
+    height: clamp(
+      210px,
+      calc(
+        100svh - 485px - env(safe-area-inset-bottom) - env(safe-area-inset-top)
+      ),
+      490px
+    );
     border-radius: 15px;
   }
   .arrows {
@@ -709,4 +715,147 @@ a {
 .shuffle[aria-pressed="true"] span {
   color: var(--green);
   border-color: var(--green);
+}
+body {
+  padding-top: env(safe-area-inset-top);
+  padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
+  overflow-wrap: anywhere;
+}
+article.fits .swipe {
+  touch-action: pinch-zoom;
+}
+.captions .word {
+  display: inline;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  max-width: 100%;
+  hyphens: auto;
+}
+.captions h1 {
+  hyphens: auto;
+}
+.badge {
+  max-width: calc(100% - 32px);
+  overflow-wrap: anywhere;
+}
+.captions .definition {
+  width: min(94%, 400px);
+  min-width: 0;
+}
+.title > *,
+.tools > *,
+.row > *,
+.story > *,
+label > * {
+  min-width: 0;
+}
+.title small {
+  text-align: right;
+}
+.popup {
+  max-width: 100%;
+}
+@media (max-width: 760px) {
+  html {
+    scroll-padding-bottom: calc(80px + env(safe-area-inset-bottom));
+  }
+  .captions h1 {
+    font-size: clamp(20px, 5.8vw, 25px);
+    line-height: 1.36;
+    letter-spacing: -0.3px;
+  }
+  .captions p {
+    font-size: 17px;
+    line-height: 1.38;
+  }
+  .captions {
+    padding: 16px 0;
+  }
+  .actions button,
+  .controls input {
+    min-width: 0;
+  }
+  .controls input {
+    width: min(20vw, 84px);
+  }
+  .controls {
+    gap: clamp(5px, 2.7vw, 12px);
+  }
+  .actions button {
+    font-size: clamp(13px, 3.8vw, 16px);
+  }
+  .word {
+    text-underline-offset: 4px;
+  }
+}
+@media (max-width: 760px) and (orientation: portrait) {
+  body:has(article) main {
+    padding-block: 6px calc(74px + env(safe-area-inset-bottom));
+  }
+  article {
+    display: flex;
+    flex-direction: column;
+    height: calc(
+      100dvh - 135px - env(safe-area-inset-top) - env(safe-area-inset-bottom)
+    );
+  }
+  article > .bar {
+    flex: none;
+    margin-bottom: 6px;
+  }
+  article > .swipe {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0;
+  }
+  .swipe .stage {
+    flex: 1;
+    height: auto;
+    min-height: 130px;
+  }
+  .swipe .captions,
+  article > .actions,
+  article > .shuffle {
+    flex: none;
+    width: 100%;
+  }
+  article > .shuffle {
+    width: auto;
+    margin: 0 auto;
+  }
+  .swipe .captions {
+    padding: clamp(8px, 1.8dvh, 18px) 0;
+  }
+  .swipe .captions h1 {
+    font-size: clamp(19px, min(5.9vw, 2.95dvh), 25px);
+  }
+  .swipe .captions p {
+    font-size: clamp(15px, 2.25dvh, 18px);
+    margin-top: 7px;
+  }
+  .swipe.dense .captions h1 {
+    font-size: 18px;
+  }
+  .swipe.dense .captions p {
+    font-size: 15px;
+  }
+  .swipe.compact .captions h1 {
+    font-size: 16px;
+  }
+  .swipe.compact .captions p {
+    font-size: 14px;
+  }
+  .bar .popup {
+    z-index: 6;
+  }
+  .cover {
+    height: clamp(
+      130px,
+      calc(
+        100dvh - 556px - env(safe-area-inset-top) - env(safe-area-inset-bottom)
+      ),
+      320px
+    );
+  }
 }

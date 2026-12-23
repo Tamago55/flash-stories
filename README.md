@@ -39,3 +39,9 @@ See [package.schema.json](package.schema.json) for the combined JSON structure, 
 [Open Flash Stories](https://tamago55.github.io/flash-stories/) · [Download Berlin Diaries](https://github.com/Tamago55/flash-stories/releases/download/sample-v1/Berlin-Diaries.zip). Use Settings → Dataset Manager → Import ZIP or restore. The music edition uses a separate dataset ID.
 
 “Carefree”, “Local Forecast” and “Porch Swing Days - slower” by [Kevin MacLeod](https://incompetech.com/) are licensed under [Creative Commons Attribution 4.0](https://creativecommons.org/licenses/by/4.0/). The app and ZIP include 45-second excerpts with volume fades, re-encoded as MP3, and source URLs in music_attributions.json.
+
+### Story organization
+
+Each ZIP represents one story. Give each story its own stable `dataset_id`. The optional manifest field `"story": {"id":"work","title":"At work","kind":"listening"}` controls the title and category. Supported categories are listening, speaking, writing and other. Settings lets you change the category. It does not change playback.
+
+Within a story, group scenes by `episode_id` and use a global sequence across episodes. The first scene determines episode order. Existing packages become individual stories on upgrade, retaining their review history. A course with multiple episodes only needs one import.

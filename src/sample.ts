@@ -1,4 +1,4 @@
-import { db, table } from "./db";
+import { db, indexStory, table } from "./db";
 export async function seed() {
   if (
     (await table("settings").get("seed")) ||
@@ -107,5 +107,6 @@ export async function seed() {
         })),
       });
     }
+    await indexStory(id);
   });
 }
