@@ -11,7 +11,9 @@ export default {
         background_color: "#111214",
         icons: [{ src: "icon.svg", sizes: "any", type: "image/svg+xml" }],
       },
-      workbox: { globPatterns: ["**/*.{html,js,css,jpg,svg,webmanifest}"] },
+      workbox: {
+        globPatterns: ["**/*.{html,js,css,jpg,svg,webmanifest,mp3,json}"],
+      },
     }),
   ],
 };

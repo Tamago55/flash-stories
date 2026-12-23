@@ -1,7 +1,8 @@
+import { enableMusic, useMusic } from "./music";
 import { useEffect, useRef, useState } from "react";
 import { asset, key, record } from "./db";
 import type { Manifest, Scene } from "./schema";
-export const modes = ["Smart Feed", "Continuous Viewing", "Shuffle"];
+export const modes = ["Smart Feed", "Continuous Viewing"];
 export const audioModes = [
   "German → English",
   "German → English → German",
@@ -39,64 +40,6 @@ export function segments(s: Scene, mode: number) {
         ];
   });
 }
-export function useMusic(
-  d: string,
-  m: Manifest,
-  s: Scene,
-  p: Prefs,
-  playing: boolean,
-  talking: boolean,
-) {
-  const tracks = m.music_tracks.filter((t) => t.mood === s.mood);
-  const group = JSON.stringify([s.mood, s.music_id]);
-  const current = useRef<HTMLAudioElement | null>(null),
-    level = useRef(0),
-    running = useRef(playing);
-  running.current = playing;
-  level.current = p.music * (talking ? 0.27 : 1);
-  const path =
-    m.music_tracks.find((t) => t.id === s.music_id)?.path ??
-    tracks[Math.floor(Math.random() * tracks.length)]?.path;
-  useEffect(() => {
-    let dead = false,
-      a: HTMLAudioElement | undefined,
-      timer: number;
-    if (path && p.mode !== 3)
-      asset(d, path).then((b) => {
-        if (dead || !b) return;
-        a = new Audio(URL.createObjectURL(b));
-        current.current = a;
-        a.loop = true;
-        a.volume = 0;
-        let fade = 0;
-        timer = window.setInterval(() => {
-          fade = Math.min(1, fade + 0.05);
-          a!.volume = level.current * fade;
-        }, 40);
-        if (running.current) a.play().catch(() => {});
-      });
-    return () => {
-      dead = true;
-      clearInterval(timer);
-      current.current = null;
-      if (a) {
-        const step = a.volume / 20;
-        const out = setInterval(() => {
-          if (a!.volume <= step + 0.001) {
-            clearInterval(out);
-            a!.pause();
-            URL.revokeObjectURL(a!.src);
-          } else a!.volume -= step;
-        }, 40);
-      }
-    };
-  }, [d, group, p.mode === 3]);
-  useEffect(() => {
-    const a = current.current;
-    if (playing) a?.play().catch(() => {});
-    else a?.pause();
-  }, [playing, group]);
-}
 export function usePlayer(
   serial: number,
   d: string,
@@ -105,7 +48,7 @@ export function usePlayer(
   m: Manifest,
   characters: any[],
   auto: boolean,
-  next: () => void,
+  next: () => boolean,
 ) {
   const [playing, play] = useState(auto),
     [iteration, set] = useState(0),
@@ -121,7 +64,7 @@ export function usePlayer(
     volume = useRef(p.volume);
   callback.current = next;
   volume.current = p.volume;
-  useMusic(d, m, s, p, playing, talking);
+  const music = useMusic(d, m, s, p.mode === 3 ? 0 : p.music, playing, talking);
   useEffect(() => {
     started.current = auto;
     play(auto);
@@ -274,8 +217,7 @@ export function usePlayer(
       show(true);
       await wait(850);
       if (!dead) {
-        play(false);
-        callback.current();
+        if (!callback.current()) play(false);
       }
     }
     run();
@@ -289,18 +231,22 @@ export function usePlayer(
     };
   }, [serial, iteration, p.speed, p.mode]);
   function replay() {
+    enableMusic();
     started.current = true;
     play(true);
     set((i) => i + 1);
   }
   return {
+    ...music,
     iteration,
     playing,
     replay,
-    toggle: () =>
-      !started.current || (!playing && fraction === 1)
+    toggle: () => {
+      if (!playing) enableMusic();
+      return !started.current || (!playing && fraction === 1)
         ? replay()
-        : play(!playing),
+        : play(!playing);
+    },
     fraction,
     english,
     warning,

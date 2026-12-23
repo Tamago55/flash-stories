@@ -693,3 +693,20 @@ a {
     gap: 2px;
   }
 }
+.shuffle {
+  margin: auto;
+  display: flex;
+  gap: 12px;
+  padding: 12px 20px;
+  border-radius: 28px;
+  background: #23252a;
+  border: 1px solid #44454a;
+}
+.shuffle span {
+  color: #abaeb8;
+}
+.shuffle[aria-pressed="true"],
+.shuffle[aria-pressed="true"] span {
+  color: var(--green);
+  border-color: var(--green);
+}

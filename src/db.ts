@@ -129,8 +129,9 @@ export function feed(
   const rank = (s: Scene) => {
     const x = progress.get(s.id),
       i = recent.indexOf(s.id);
-    if (i >= 0) return 20 - i;
     const due = +x?.planned_delivery_at <= Date.now();
+    // In short stories a due review can re-enter after one other sentence.
+    if (i === 0 || (i > 0 && !due)) return 20 - i;
     const group = due ? 0 : !x?.review_count ? 1 : x.weak ? 2 : 3;
     return (
       (group === 3 ? 4 : (group + 3 - (turn % 3)) % 3) +

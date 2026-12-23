@@ -135,8 +135,8 @@ export function Progress({ data }: { data: Data }) {
         </div>
         <p>
           Each bar counts sentences last rated Understood by the end of that
-          day. Review Again removes a sentence until you mark it Understood
-          again.
+          day. Choosing “I don’t know” removes a sentence until you mark it
+          Understood again.
         </p>
       </section>
     </>

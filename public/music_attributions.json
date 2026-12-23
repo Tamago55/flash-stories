@@ -1,0 +1,26 @@
+[
+  {
+    "title": "Carefree",
+    "path": "music/0.mp3",
+    "artist": "Kevin MacLeod",
+    "source": "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Carefree.mp3",
+    "license": "https://creativecommons.org/licenses/by/4.0/",
+    "changes": "45-second excerpt with fades, re-encoded as MP3."
+  },
+  {
+    "title": "Local Forecast",
+    "path": "music/1.mp3",
+    "artist": "Kevin MacLeod",
+    "source": "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Local%20Forecast.mp3",
+    "license": "https://creativecommons.org/licenses/by/4.0/",
+    "changes": "45-second excerpt with fades, re-encoded as MP3."
+  },
+  {
+    "title": "Porch Swing Days - slower",
+    "path": "music/2.mp3",
+    "artist": "Kevin MacLeod",
+    "source": "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Porch%20Swing%20Days%20-%20slower.mp3",
+    "license": "https://creativecommons.org/licenses/by/4.0/",
+    "changes": "45-second excerpt with fades, re-encoded as MP3."
+  }
+]

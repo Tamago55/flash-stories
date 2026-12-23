@@ -10,7 +10,9 @@ For GitHub Pages, push to main and select GitHub Actions under Settings → Page
 
 ## Stories
 
-Choose an episode or all episodes and tap Smart Feed for flashcards, Continuous Viewing to play in order, or Shuffle to play a randomized deck without repeats until it runs out. Tap Stories to return. Swipe left for Again, right for Good, up for next and down for previous. Playback settings support German then English, a final German repeat, German only and silent captions. Voice availability depends on the device. Some voices require network access. Select local voices for offline use. Browser autoplay restrictions may require another tap.
+Select a story and episode, then choose Smart Feed for flashcards or Continuous Viewing for hands-free playback. In Continuous Viewing the Shuffle toggle changes the order from the next sentence. Listening never changes FSRS ratings. In Smart Feed swipe left for “I don't know” (Again) or right for “Understood” (Good). Swipe up for next and down for previous. Tap Stories to return.
+
+Three built-in tracks are available offline. A matching dataset track takes priority. Set Music volume to zero to disable background music. Playback settings support German then English, a final German repeat, German only and silent captions. Voice availability depends on the device. Some voices require network access. Select local voices for offline use. Browser autoplay restrictions may require another tap.
 
 Progress shows a local-time calendar of sentence starts including replays, with a unique sentence count for the selected date. Earlier View events tracked screen visits and are excluded. The graph counts distinct sentences whose latest rating at that date was Understood. This is a self-assessment. Only scenes in the current dataset are shown.
 
@@ -36,4 +38,4 @@ See [package.schema.json](package.schema.json) for the combined JSON structure, 
 
 [Open Flash Stories](https://tamago55.github.io/flash-stories/) · [Download Berlin Diaries](https://github.com/Tamago55/flash-stories/releases/download/sample-v1/Berlin-Diaries.zip). Use Settings → Dataset Manager → Import ZIP or restore. The music edition uses a separate dataset ID.
 
-“Carefree”, “Local Forecast” and “Porch Swing Days - slower” by [Kevin MacLeod](https://incompetech.com/) are licensed under [Creative Commons Attribution 4.0](https://creativecommons.org/licenses/by/4.0/). The ZIP includes 45-second excerpts with volume fades, re-encoded as MP3, and source URLs in music_attributions.json.
+“Carefree”, “Local Forecast” and “Porch Swing Days - slower” by [Kevin MacLeod](https://incompetech.com/) are licensed under [Creative Commons Attribution 4.0](https://creativecommons.org/licenses/by/4.0/). The app and ZIP include 45-second excerpts with volume fades, re-encoded as MP3, and source URLs in music_attributions.json.

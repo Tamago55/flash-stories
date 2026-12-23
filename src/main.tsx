@@ -1,3 +1,5 @@
+import { enableMusic } from "./music";
+import { activate } from "./db";
 import { Progress } from "./progress";
 import React, { useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
@@ -93,6 +95,7 @@ function App({ initial }: { initial: Data }) {
     [page, go] = useState(initial.d ? 1 : 3),
     [p, prefs] = useState(initial.prefs),
     [mode, choose] = useState(0),
+    [shuffle, setShuffle] = useState(false),
     [episode, story] = useState(""),
     [past, history] = useState<string[]>([]),
     [auto, start] = useState(false),
@@ -131,6 +134,7 @@ function App({ initial }: { initial: Data }) {
     if (n !== 0) load().then(change);
   }
   function begin(n: number, e = episode) {
+    enableMusic();
     choose(n);
     story(e);
     history([]);
@@ -139,7 +143,7 @@ function App({ initial }: { initial: Data }) {
     select(
       n === 0
         ? feed(pool, progress, [])[0].id
-        : n === 1
+        : !shuffle
           ? pool[0].id
           : randomScene(pool),
     );
@@ -172,11 +176,11 @@ function App({ initial }: { initial: Data }) {
       const prev = dir < 0 && past.length,
         stack = prev ? past.slice(1) : [s.id, ...past].slice(0, 80);
       const next =
-        mode === 1
+        mode === 1 && !shuffle
           ? order[(order.indexOf(s) + dir + order.length) % order.length].id
           : prev
             ? past[0]
-            : mode === 2
+            : mode === 1
               ? randomScene(line, s.id)
               : feed(
                   line,
@@ -229,6 +233,12 @@ function App({ initial }: { initial: Data }) {
         {page === 0 && s ? (
           <Reader
             serial={serial}
+            shuffle={shuffle}
+            toggleShuffle={() => {
+              bag.current = [];
+              history([]);
+              setShuffle(!shuffle);
+            }}
             {...{ s, p, edit, move, data, mode, begin, auto, open }}
           />
         ) : page === 1 && s ? (
@@ -237,6 +247,24 @@ function App({ initial }: { initial: Data }) {
               <h1>Stories</h1>
               <small>{data.m.dataset_name}</small>
             </div>
+            {data.sets.length > 1 && (
+              <label>
+                Story
+                <select
+                  value={d}
+                  onChange={async (e) => {
+                    await activate(e.target.value);
+                    await reload();
+                  }}
+                >
+                  {data.sets.map((set) => (
+                    <option key={set.id} value={set.id}>
+                      {set.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
             <div className="cover">
               <Picture s={order[0]} d={d} />
               <div>
@@ -261,7 +289,7 @@ function App({ initial }: { initial: Data }) {
                 ))}
               </select>
             </label>
-            {[Layers, Loop, Shuffle].map((Icon, i) => (
+            {[Layers, Loop].map((Icon, i) => (
               <button key={i} className="story panel" onClick={() => begin(i)}>
                 <Icon />
                 <div>
@@ -270,8 +298,9 @@ function App({ initial }: { initial: Data }) {
                     {
                       [
                         "Flashcards with spaced repetition",
-                        "Play in order, hands-free",
-                        "Play in random order",
+                        shuffle
+                          ? "Hands-free · Shuffle on"
+                          : "Hands-free · In order",
                       ][i]
                     }
                   </small>
@@ -283,18 +312,18 @@ function App({ initial }: { initial: Data }) {
               className="sample"
               href="https://github.com/Tamago55/flash-stories/releases/download/sample-v1/Berlin-Diaries.zip"
             >
-              Download sample ZIP with music
+              Download sample ZIP
             </a>
-            {d === "berlin-music" && (
+            {
               <small>
                 Music by Kevin MacLeod ·{" "}
                 <a href="https://incompetech.com/">Incompetech</a> ·{" "}
                 <a href="https://creativecommons.org/licenses/by/4.0/">
                   CC BY 4.0
                 </a>{" "}
-                · Excerpts. See music_attributions.json in the ZIP.
+                · <a href="./music_attributions.json">Track credits</a>
               </small>
-            )}
+            }
           </>
         ) : page === 2 ? (
           <Progress data={data} />
@@ -413,6 +442,8 @@ function Speed({ p, edit }: { p: Prefs; edit: (x: Partial<Prefs>) => void }) {
   );
 }
 function Reader({
+  shuffle,
+  toggleShuffle,
   serial,
   s,
   p,
@@ -424,6 +455,8 @@ function Reader({
   auto,
   open,
 }: {
+  shuffle: boolean;
+  toggleShuffle: () => void;
   serial: number;
   s: Scene;
   p: Prefs;
@@ -437,7 +470,9 @@ function Reader({
 }) {
   const { d, m, characters, words, scenes } = data;
   const player = usePlayer(serial, d, s, p, m, characters, auto, () => {
-    if (mode !== 0) move(1);
+    if (mode === 0) return false;
+    move(1);
+    return true;
   });
   const { playing, toggle, replay, fraction, english, warning } = player;
   const [word, show] = useState<Word>(),
@@ -458,7 +493,7 @@ function Reader({
         if (path) asset(d, path).then((b) => b?.slice(0, 65536).arrayBuffer());
   }, [serial]);
   const rate = (good: boolean) => move(1, good ? "Good" : "Again", fraction);
-  const Icon = [Layers, Loop, Shuffle][mode];
+  const Icon = [Layers, Loop][mode];
   const targets = words.filter((w) => s.target_vocabulary_ids.includes(w.id));
   return (
     <article>
@@ -518,8 +553,11 @@ function Reader({
           if ((e.target as HTMLElement).closest("input,select")) return;
           const dx = e.changedTouches[0].clientX - touch.current[0],
             dy = e.changedTouches[0].clientY - touch.current[1];
-          if (Math.max(Math.abs(dx), Math.abs(dy)) > 55)
-            Math.abs(dx) > Math.abs(dy) ? rate(dx > 0) : move(dy < 0 ? 1 : -1);
+          if (Math.max(Math.abs(dx), Math.abs(dy)) > 55) {
+            if (Math.abs(dx) > Math.abs(dy)) {
+              if (mode === 0) rate(dx > 0);
+            } else move(dy < 0 ? 1 : -1);
+          }
         }}
       >
         <div className="stage">
@@ -605,16 +643,30 @@ function Reader({
           )}
         </div>
       </div>
-      <div className="actions">
-        <button onClick={() => rate(false)}>
-          <Undo2 />
-          Review Again
+      {player.musicError && (
+        <button className="chip" onClick={player.retryMusic}>
+          Tap to enable music
         </button>
-        <button onClick={() => rate(true)}>
-          <Check />
-          Understood
+      )}
+      {mode === 1 ? (
+        <button
+          className="shuffle"
+          aria-pressed={shuffle}
+          onClick={toggleShuffle}
+        >
+          <Shuffle /> Shuffle <span>{shuffle ? "On" : "Off"}</span>
         </button>
-      </div>
+      ) : (
+        <div className="actions">
+          <button onClick={() => rate(false)}>
+            <Undo2 />I don't know
+          </button>
+          <button onClick={() => rate(true)}>
+            <Check />
+            Understood
+          </button>
+        </div>
+      )}
     </article>
   );
 }

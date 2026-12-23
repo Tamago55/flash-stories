@@ -26,6 +26,8 @@ const server = createServer(async (req, res) => {
         css: "text/css",
         html: "text/html",
         jpg: "image/jpeg",
+        mp3: "audio/mpeg",
+        json: "application/json",
         svg: "image/svg+xml",
         webmanifest: "application/manifest+json",
       }[path.split(".").pop()] || "application/octet-stream",
@@ -65,6 +67,29 @@ try {
     }
     window.log = [];
     window.tracks = [];
+    window.music = [];
+    const start = AudioBufferSourceNode.prototype.start;
+    AudioBufferSourceNode.prototype.start = function (...args) {
+      if (this.loop) {
+        music.push(this);
+        this.addEventListener("ended", () => (this.done = true));
+      }
+      return start.apply(this, args);
+    };
+    const connect = GainNode.prototype.connect;
+    GainNode.prototype.connect = function (node, ...args) {
+      if (node === this.context.destination) {
+        window.meter = this.context.createAnalyser();
+        connect.call(this, meter);
+      }
+      return connect.call(this, node, ...args);
+    };
+    window.audible = () => {
+      if (!window.meter || meter.context.state !== "running") return false;
+      const samples = new Float32Array(meter.fftSize);
+      meter.getFloatTimeDomainData(samples);
+      return samples.some((n) => Math.abs(n) > 0.0005);
+    };
     let active;
     Object.defineProperty(window, "speechSynthesis", {
       value: {
@@ -113,7 +138,10 @@ try {
       t,
     );
   await p.goto("http://127.0.0.1:" + server.address().port + "/Langder/");
+  await p.waitForSelector(".story");
+  assert.equal(await p.locator(".story").count(), 2);
   await p.locator(".story").first().click();
+  await p.waitForFunction(() => audible());
   await p.waitForSelector(".film img");
   await p.waitForTimeout(300);
   await p.screenshot({ path: "/tmp/lang-mobile.png" });
@@ -147,6 +175,15 @@ try {
     await p.waitForTimeout(1000);
   }
   await swipe(50, 340);
+  const scheduled = (await db("progress")).filter((x) => x.review_count === 1);
+  assert(
+    scheduled.find((x) => x.weak).fsrs_state.stability <
+      scheduled.find((x) => !x.weak).fsrs_state.stability,
+  );
+  assert(
+    scheduled.find((x) => x.weak).next_review_at <
+      scheduled.find((x) => !x.weak).next_review_at,
+  );
   await swipe(190, 130);
   await swipe(340, 340);
   await swipe(190, 540);
@@ -156,7 +193,7 @@ try {
       .map((x) => x.action),
     ["Good", "Again", "Good"],
   );
-  await click("Review Again");
+  await click("I don't know");
   await p.setViewportSize({ width: 1440, height: 940 });
   await p.waitForTimeout(1500);
   await p.screenshot({ path: "/tmp/lang-desktop.png" });
@@ -234,42 +271,34 @@ try {
   await upload(backup);
   assert.equal((await db("assets")).length, 6);
   await click("Stories");
+  await p.evaluate(() => {
+    music.length = 0;
+    tracks.length = 0;
+  });
   await p.locator(".story").nth(1).click();
-  await p.waitForFunction(
-    () => tracks.some((a) => a.loop) && tracks.some((a) => !a.loop),
-  );
-  assert(
-    await p.evaluate(
-      () =>
-        tracks.some((a) => a.loop && !a.paused) &&
-        tracks.some((a) => !a.loop && !a.paused),
-    ),
-  );
+  assert.equal(await p.locator(".actions").count(), 0);
+  await p.waitForFunction(() => music.length && tracks.length);
   await click("Replay");
-  await p.waitForTimeout(300);
-  assert.equal(await p.evaluate(() => tracks.filter((a) => a.loop).length), 1);
   await click("Previous scene");
   await p.waitForFunction(() =>
     document.querySelector("h1").innerText.includes("Buch"),
   );
-  await p.waitForTimeout(300);
-  assert.equal(
-    await p.evaluate(() => new Set(tracks.filter((a) => a.loop)).size),
-    1,
-  );
+  assert.equal(await p.evaluate(() => music.length), 1);
   await click("Previous scene");
-  await p.waitForFunction(() => tracks.filter((a) => a.loop).length >= 2);
+  await p.waitForFunction(() => music.length >= 2);
+  await p.waitForFunction(() => music[0].done && !music[1].done);
+  await p.locator(".shuffle").click();
   assert.equal(
-    await p.evaluate(() => tracks.filter((a) => a.loop && !a.paused).length),
-    2,
+    await p.locator(".shuffle").getAttribute("aria-pressed"),
+    "true",
   );
-  await p.waitForTimeout(800);
+  await swipe(340, 340);
   assert.equal(
-    await p.evaluate(() => tracks.filter((a) => a.loop && !a.paused).length),
-    1,
+    (await db("review_events")).filter(
+      (e) => e.action === "Good" || e.action === "Again",
+    ).length,
+    4,
   );
-  await click("Continuous Viewing");
-  await click("Shuffle");
   const before = (await db("review_events")).length;
   await p.waitForTimeout(5500);
   assert((await db("review_events")).length > before);
@@ -290,8 +319,18 @@ try {
     );
     await click("Stories");
     await p.locator(".story").nth(1).click();
-    await p.waitForFunction(() =>
-      tracks.some((a) => a.loop && a.duration > 40 && !a.paused),
+    await p.waitForFunction(
+      () => music.some((a) => a.buffer.duration > 40 && !a.done) && audible(),
+    );
+  }
+  if (existsSync("Berlin-Diaries.zip")) {
+    await click("Stories");
+    await p
+      .getByRole("combobox", { name: "Story", exact: true })
+      .selectOption("berlin");
+    await p.waitForFunction(
+      () =>
+        document.querySelector(".cover h2").textContent === "Berlin Diaries",
     );
   }
   console.log("PASS");
