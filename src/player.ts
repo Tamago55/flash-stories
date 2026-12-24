@@ -1,12 +1,13 @@
+import { source } from "./schema";
 import { enableMusic, useMusic } from "./music";
 import { useEffect, useRef, useState } from "react";
 import { asset, key, record } from "./db";
 import type { Manifest, Scene } from "./schema";
 export const modes = ["Smart Feed", "Continuous Viewing"];
-export const audioModes = [
-  "German → English",
-  "German → English → German",
-  "German only",
+export const audioModes = (m?: Manifest) => [
+  source(m).name + " → English",
+  source(m).name + " → English → " + source(m).name,
+  source(m).name + " only",
   "Audio off",
 ];
 export const defaults = {
@@ -20,13 +21,10 @@ export const defaults = {
   voices: {} as Record<string, string>,
 };
 export type Prefs = typeof defaults;
-export function segments(s: Scene, mode: number) {
+export function segments(s: Scene, mode: number, m?: Manifest) {
+  const lang = source(m).locale;
   return (
-    mode === 1
-      ? ["de-DE", "en-US", "de-DE"]
-      : mode === 2
-        ? ["de-DE"]
-        : ["de-DE", "en-US"]
+    mode === 1 ? [lang, "en-US", lang] : mode === 2 ? [lang] : [lang, "en-US"]
   ).flatMap((language) => {
     const parts = s.narration_segments.filter((x) => x.language === language);
     return parts.length
@@ -34,7 +32,7 @@ export function segments(s: Scene, mode: number) {
       : [
           {
             language,
-            text: language === "de-DE" ? s.german_text : s.english_text,
+            text: language === lang ? s.german_text : s.english_text,
             audio_file: null,
             speaker_id: s.character_ids[0],
           } as Scene["narration_segments"][number],
@@ -89,7 +87,7 @@ export function usePlayer(
       url = "",
       timer = 0;
     const synth = window.speechSynthesis;
-    const parts = segments(s, p.mode),
+    const parts = segments(s, p.mode, m),
       lengths = parts.map((x) => Math.max(1.7, x.text.length / 13) / p.speed);
 
     const report = (n: number, r: number) => update((n + r) / parts.length);

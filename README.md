@@ -26,7 +26,7 @@ IndexedDB database FlashStories uses datasets, characters, scenes, vocabulary, a
 
 See [package.schema.json](package.schema.json) for the combined JSON structure, [src/schema.ts](src/schema.ts) for the executable Zod schema and [src/sample.ts](src/sample.ts) for fixture generation. Export Berlin Diaries for a working example.
 
-- At ZIP root include manifest.json with schema_version "1", dataset_id, dataset_version, dataset_name, source_language "de-DE", translation_language "en-US", cefr_level, character_file "characters.json", vocabulary_file "vocabulary.json", scenes_file "scenes.json", music_tracks and voice_profiles.
+- At ZIP root include manifest.json with schema_version "1", dataset_id, dataset_version, dataset_name, source_language "de-DE" or "it-IT", translation_language "en-US", cefr_level, character_file "characters.json", vocabulary_file "vocabulary.json", scenes_file "scenes.json", music_tracks and voice_profiles.
 - music_tracks is an array of objects with unique id, mood and path. voice_profiles maps profile IDs to device voice names or objects keyed by language tag. Empty defaults are [] and {}.
 - characters.json is an array with id, name, optional description, voice_profile and illustration_reference. vocabulary.json contains id, lemma, part_of_speech, english_meaning, source_row_ids, optional article, plural and forms (surface strings for inflected words).
 - scenes.json is a nonempty array. Each scene has id, episode_id (display title), sequence (nonnegative integer), cefr_level, character_ids, german_text, english_text, target_vocabulary_ids (prefer 3–4), source_row_ids, illustration, mood, music_id (nullable), animation and narration_segments. For each segment provide language (de-DE or en-US), speaker_id (character ID, narrator or null), optional voice_profile, text and audio_file (relative path or null). Empty language groups use the full sentence. See moods and motions in the schema for allowed values.
@@ -53,3 +53,5 @@ Expand an episode to see each sentence or tap a sentence to start there. Smart F
 Each sentence loses credit by local calendar day using the FSRS forgetting curve and its card stability (one day if unrated). The story and episode percentages are the floor of the mean of their sentence scores. Only full completion earns 100%. Reaching 100% earns the day once. Five consecutive earned days unlock the Hall of Fame, retained in the review history even if scores fall later. Back up your history to preserve it.
 
 Run `node mastery-test.mjs` to check decay, streaks and recovery.
+
+Italian packages use it-IT narration followed by en-US. The legacy german_text field holds the study sentence for both languages. The manifest determines the label and device speech language.

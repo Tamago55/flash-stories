@@ -1,3 +1,4 @@
+import { source } from "./schema";
 import { Library } from "./library";
 import { localDay, mastery, summary, unfinishedEpisode } from "./mastery";
 import { enableMusic } from "./music";
@@ -358,7 +359,7 @@ function App({ initial }: { initial: Data }) {
                   value={p.mode}
                   onChange={(e) => edit({ mode: +e.target.value })}
                 >
-                  {audioModes.map((a, i) => (
+                  {audioModes(data.m).map((a, i) => (
                     <option key={i} value={i}>
                       {a}
                     </option>
@@ -390,11 +391,11 @@ function App({ initial }: { initial: Data }) {
                 {[{ id: "", name: "Default" }, ...characters].map((c) => (
                   <div key={c.id}>
                     <h3>{c.name}</h3>
-                    {["de-DE", "en-US"].map((l) => {
+                    {[source(data.m).locale, "en-US"].map((l) => {
                       const k = c.id ? JSON.stringify([d, c.id, l]) : l;
                       return (
                         <label key={l}>
-                          {l === "de-DE" ? "German" : "English"}
+                          {l === "en-US" ? "English" : source(data.m).name}
                           <select
                             value={p.voices[k] ?? ""}
                             onChange={(e) =>
@@ -587,7 +588,7 @@ function Reader({
         )}
         {settings && (
           <section className="popup right">
-            {audioModes.map((x, i) => (
+            {audioModes(data.m).map((x, i) => (
               <button
                 className={i === p.mode ? "on" : ""}
                 key={i}
@@ -671,7 +672,7 @@ function Reader({
           </div>
         </div>
         <div className="captions" key={serial + "-" + player.iteration}>
-          <h1 lang="de">
+          <h1 lang={source(data.m).locale}>
             {s.german_text.split(/([\p{L}’-]+)/u).map((token, i) => {
               const w = targets.find((w) =>
                 [w.lemma, ...w.forms].some(

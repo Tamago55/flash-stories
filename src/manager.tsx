@@ -1,3 +1,4 @@
+import { source } from "./schema";
 import { useEffect, useState } from "react";
 import {
   db,
@@ -92,7 +93,7 @@ export function Manager({
     const value = (k: string) => String(form.get(k) ?? "").trim();
     const updated = {
       ...s,
-      german_text: value("German"),
+      german_text: value(source(m).name),
       english_text: value("English"),
       episode_id: value("Episode"),
       sequence: Number(value("Sequence")),
@@ -107,12 +108,17 @@ export function Manager({
       files.push(item);
       updated.illustration = item.path;
     }
-    for (const [i, language] of (["de-DE", "en-US"] as const).entries()) {
+    for (const [i, language] of (
+      [source(m).locale, "en-US"] as const
+    ).entries()) {
       const f = form.get(language) as File,
         k = i ? "english_text" : "german_text";
       if (f.size || updated[k] !== s[k] || form.has("reset" + i)) {
         const item = f.size
-          ? await prepare(f, i ? "audio/english" : "audio/german")
+          ? await prepare(
+              f,
+              i ? "audio/english" : "audio/" + source(m).name.toLowerCase(),
+            )
           : null;
         if (item) files.push(item);
         updated.narration_segments = [
@@ -325,10 +331,10 @@ export function Manager({
                 />
               </label>
               <label>
-                German
+                {source(m).name}
                 <textarea
                   required
-                  name="German"
+                  name={source(m).name}
                   defaultValue={scene.german_text}
                 />
               </label>
@@ -367,10 +373,10 @@ export function Manager({
                 Changing a sentence replaces its narration with device speech
                 unless you add a recording.
               </small>
-              {["de-DE", "en-US"].map((l, i) => (
+              {[source(m).locale, "en-US"].map((l, i) => (
                 <div key={l}>
                   <label>
-                    {i ? "English" : "German"} audio
+                    {i ? "English" : source(m).name} audio
                     <input type="file" accept={audio} name={l} />
                   </label>
                   <label>

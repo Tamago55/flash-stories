@@ -36,7 +36,7 @@ const ids = z.array(id),
     .regex(/^[^\\:\x00-\x1f]+$/)
     .refine((x) => x.split("/").every((p) => p && p !== "." && p !== ".."));
 export const safePath = path;
-const lang = z.enum(["de-DE", "en-US"]);
+const lang = z.enum(["de-DE", "it-IT", "en-US"]);
 export const manifest = z.object({
   schema_version: z.coerce.string().regex(/^1(\.0)*$/),
   dataset_id: id,
@@ -51,7 +51,7 @@ export const manifest = z.object({
         .default("listening"),
     })
     .optional(),
-  source_language: z.enum(["de", "de-DE"]),
+  source_language: z.enum(["de", "de-DE", "it", "it-IT"]),
   translation_language: z.enum(["en", "en-US"]),
   cefr_level: str,
   character_file: path,
@@ -112,3 +112,9 @@ export const scenes = z
 export type Scene = z.infer<typeof scenes>[number];
 export type Word = z.infer<typeof vocabulary>[number];
 export type Manifest = z.infer<typeof manifest>;
+
+export function source(m?: Manifest) {
+  return m?.source_language.startsWith("it")
+    ? ({ locale: "it-IT", name: "Italian" } as const)
+    : ({ locale: "de-DE", name: "German" } as const);
+}
