@@ -17,11 +17,17 @@ export function mastery(
     fullDays = new Set<number>(),
     done = new Set<string>();
   let day = -1;
-  // IndexedDB returns newest first. A completed day stays earned even after extra practice.
-  for (let i = events.length - 1; i >= 0; i--) {
-    const e = events[i],
-      id = ids.get(e.scene_id);
-    if (!id || !["Good", "Again", "Listen"].includes(e.action)) continue;
+  // A backup may group events by sentence. Break timestamp ties by insertion order.
+  const ordered = events
+    .filter(
+      (e) =>
+        ids.has(e.scene_id) && ["Good", "Again", "Listen"].includes(e.action),
+    )
+    .reverse()
+    .sort((a, b) => +a.timestamp - +b.timestamp || a.id - b.id);
+  for (const e of ordered) {
+    const id = ids.get(e.scene_id);
+    if (!id) continue;
     const date = localDay(e.timestamp);
     if (date > today) continue;
     if (date !== day) {

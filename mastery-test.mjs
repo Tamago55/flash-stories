@@ -41,3 +41,5 @@ assert.equal(read(8).scores.get("1"), 99);
 add(9, "1");
 assert.equal(summary(data.scenes, read(9).scores).count, 1);
 console.log("PASS daily decay, recovery, streak, isolation and Hall of Fame");
+data.events.sort((a, b) => a.scene_id.localeCompare(b.scene_id));
+assert.equal(read(7).hall, true);
