@@ -1,4 +1,9 @@
-import { mastery, summary, localDay } from "./src/mastery.ts";
+import {
+  mastery,
+  summary,
+  localDay,
+  unfinishedEpisode,
+} from "./src/mastery.ts";
 import assert from "node:assert/strict";
 const data = {
   d: "a",
@@ -25,12 +30,18 @@ assert.equal(read(0).scores.get("1"), 0);
 for (const i of [0, 1, 3, 4, 5, 6, 7]) {
   add(i, "1");
   add(i, "2", "Listen");
-  add(i, "2", "Listen");
+  assert(read(i).scores.get("2") < 100);
+  assert.equal(read(i).earned, false);
+  add(i, "2");
+
   assert.equal(summary(data.scenes, read(i).scores).percent, 100);
   assert.equal(read(i).hall, i === 7);
   if (i === 0) assert.equal(read(0).streak, 1);
   if (i === 3) assert.equal(read(3).streak, 1);
 }
+add(8, "1", "Listen");
+add(8, "2", "Listen");
+assert.equal(read(8).earned, false);
 assert.equal(read(8).streak, 5);
 assert.equal(read(9).streak, 0);
 assert.equal(read(9).hall, true);
@@ -43,3 +54,24 @@ assert.equal(summary(data.scenes, read(9).scores).count, 1);
 console.log("PASS daily decay, recovery, streak, isolation and Hall of Fame");
 data.events.sort((a, b) => a.scene_id.localeCompare(b.scene_id));
 assert.equal(read(7).hall, true);
+
+const episodes = ["a", "b", "c"].map((id) => ({ id }));
+const scenes = ["a", "b", "b", "c"].map((episode_id, i) => ({
+  episode_id,
+  id: String(i),
+}));
+const scores = new Map([
+  ["0", 100],
+  ["1", 100],
+  ["2", 99],
+  ["3", 100],
+]);
+const next = (id) => unfinishedEpisode(episodes, scenes, scores, id);
+assert.equal(next("a"), "b");
+assert.equal(next("b"), "b");
+assert.equal(next("c"), "b");
+scores.set("2", 100);
+assert.equal(next("b"), undefined);
+scores.set("0", 0);
+assert.equal(next("b"), "a");
+console.log("PASS mixed episodes, wraparound and all complete");

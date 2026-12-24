@@ -1047,3 +1047,41 @@ label > * {
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
+.listening {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+  justify-content: center;
+}
+.listening select,
+.listening .shuffle {
+  min-width: 0;
+  width: auto;
+  margin: 0;
+  font-size: clamp(12px, 3.55vw, 15px);
+  height: 44px;
+  background: #23252a;
+  border: 1px solid #44454a;
+  border-radius: 22px;
+  padding: 0 12px;
+  gap: 6px;
+}
+.listening .shuffle {
+  flex: none;
+}
+.listening .shuffle[aria-pressed="true"] {
+  border-color: var(--green);
+}
+.listening .shuffle svg {
+  width: 17px;
+}
+@media (max-width: 370px) {
+  .listening .shuffle svg {
+    display: none;
+  }
+  .listening select,
+  .listening .shuffle {
+    padding: 0 7px;
+  }
+}

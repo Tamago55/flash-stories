@@ -1,5 +1,5 @@
 import { Library } from "./library";
-import { localDay, mastery, summary } from "./mastery";
+import { localDay, mastery, summary, unfinishedEpisode } from "./mastery";
 import { enableMusic } from "./music";
 import { activate } from "./db";
 import { Progress } from "./progress";
@@ -151,19 +151,27 @@ function App({ initial }: { initial: Data }) {
   function begin(n: number, e = episode, first?: string) {
     enableMusic();
     choose(n);
-    story(e);
     history([]);
     bag.current = [];
-    const pool = scenes.filter((x) => !e || x.episode_id === e);
-    select(
-      first
-        ? first
-        : n === 0
-          ? feed(pool, progress, [])[0].id
-          : !shuffle
-            ? pool[0].id
-            : randomScene(pool),
-    );
+    if (n === 0) {
+      const { scores } = mastery(data, localDay(new Date()));
+      const target =
+        e ||
+        unfinishedEpisode(data.episodes, scenes, scores, "") ||
+        scenes[0].episode_id;
+      const pool = scenes.filter((x) => x.episode_id === target);
+      const remaining = pool.filter((x) => scores.get(x.id) !== 100);
+      story(target);
+      select(
+        first ?? feed(remaining.length ? remaining : pool, progress, [])[0].id,
+      );
+    } else {
+      const scope = p.repeatAll ? "" : e;
+      story(scope);
+      const pool = scenes.filter((x) => !scope || x.episode_id === scope);
+      const startPool = e ? pool.filter((x) => x.episode_id === e) : pool;
+      select(shuffle && scope === e ? randomScene(pool) : startPool[0].id);
+    }
     go(0);
     start(true);
     bump((x) => x + 1);
@@ -193,19 +201,46 @@ function App({ initial }: { initial: Data }) {
       }
       const prev = dir < 0 && past.length,
         stack = prev ? past.slice(1) : [s.id, ...past].slice(0, 80);
-      const next =
-        mode === 1 && !shuffle
-          ? order[(order.indexOf(s) + dir + order.length) % order.length].id
-          : prev
-            ? past[0]
-            : mode === 1
-              ? randomScene(line, s.id)
-              : feed(
-                  line,
-                  progress,
-                  stack.slice(0, Math.min(8, line.length - 1)),
-                  serial + 1,
-                )[0].id;
+      let next: string;
+      if (mode === 0 && action) {
+        const { scores } = mastery(data, localDay(new Date()));
+        const target = unfinishedEpisode(
+          data.episodes,
+          scenes,
+          scores,
+          s.episode_id,
+        );
+        if (!target) {
+          open(1);
+          return;
+        }
+        if (target !== s.episode_id) {
+          story(target);
+          stack.length = 0;
+        }
+        const remaining = scenes.filter(
+          (x) => x.episode_id === target && scores.get(x.id) !== 100,
+        );
+        next = feed(
+          remaining,
+          progress,
+          stack.slice(0, Math.min(8, remaining.length - 1)),
+          serial + 1,
+        )[0].id;
+      } else if (mode === 1 && !shuffle) {
+        next = order[(order.indexOf(s) + dir + order.length) % order.length].id;
+      } else if (prev) {
+        next = past[0];
+      } else if (mode === 1) {
+        next = randomScene(line, s.id);
+      } else {
+        next = feed(
+          line,
+          progress,
+          stack.slice(0, Math.min(8, line.length - 1)),
+          serial + 1,
+        )[0].id;
+      }
       history(stack);
       select(next);
       start(true);
@@ -251,6 +286,13 @@ function App({ initial }: { initial: Data }) {
         {page === 0 && s ? (
           <Reader
             serial={serial}
+            repeatAll={!episode}
+            setRepeatAll={(all) => {
+              bag.current = [];
+              history([]);
+              story(all ? "" : s.episode_id);
+              edit({ repeatAll: all });
+            }}
             shuffle={shuffle}
             toggleShuffle={() => {
               bag.current = [];
@@ -420,6 +462,8 @@ function Speed({ p, edit }: { p: Prefs; edit: (x: Partial<Prefs>) => void }) {
   );
 }
 function Reader({
+  repeatAll,
+  setRepeatAll,
   shuffle,
   toggleShuffle,
   serial,
@@ -433,6 +477,8 @@ function Reader({
   auto,
   open,
 }: {
+  repeatAll: boolean;
+  setRepeatAll: (all: boolean) => void;
   shuffle: boolean;
   toggleShuffle: () => void;
   serial: number;
@@ -449,7 +495,7 @@ function Reader({
   const { d, m, characters, words, scenes } = data;
   const player = usePlayer(serial, d, s, p, m, characters, auto, () => {
     if (mode === 0) return false;
-    move(1, "Listen", 1);
+    move(1);
     return true;
   });
   const { playing, toggle, replay, fraction, english, warning } = player;
@@ -670,13 +716,23 @@ function Reader({
         </button>
       )}
       {mode === 1 ? (
-        <button
-          className="shuffle"
-          aria-pressed={shuffle}
-          onClick={toggleShuffle}
-        >
-          <Shuffle /> Shuffle <span>{shuffle ? "On" : "Off"}</span>
-        </button>
+        <div className="listening">
+          <select
+            aria-label="Repeat range"
+            value={repeatAll ? "all" : "episode"}
+            onChange={(e) => setRepeatAll(e.target.value === "all")}
+          >
+            <option value="episode">Repeat episode</option>
+            <option value="all">Repeat all episodes</option>
+          </select>
+          <button
+            className="shuffle"
+            aria-pressed={shuffle}
+            onClick={toggleShuffle}
+          >
+            <Shuffle /> Shuffle <span>{shuffle ? "On" : "Off"}</span>
+          </button>
+        </div>
       ) : (
         <div className="actions">
           <button onClick={() => rate(false)}>

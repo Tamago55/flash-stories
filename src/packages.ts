@@ -123,6 +123,7 @@ const backup = z.object({
       music: z.number().min(0).max(1),
       speed: z.number().min(0.5).max(2),
       motion: z.boolean(),
+      repeatAll: z.boolean().default(false),
       voices: z.record(z.string(), z.string()),
     })
     .optional(),

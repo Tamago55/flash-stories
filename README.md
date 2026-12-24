@@ -48,7 +48,7 @@ Within a story, group scenes by `episode_id` and use a global sequence across ep
 
 ### Daily progress
 
-Expand an episode to see each sentence or tap a sentence to start there. Smart Feed awards 100% for Understood and resets the sentence to zero for Again. Continuous Viewing awards 100% only on completion. Skips and playback starts do not count. Listening does not change flashcard ratings. Prior playback starts cannot establish completion.
+Expand an episode to see each sentence or tap a sentence to start there. Smart Feed awards 100% for Understood and resets the sentence to zero for Again. Smart Feed advances to the next unfinished episode, wrapping around and returning to Stories when all are complete. Continuous Viewing only counts plays. Choose Repeat episode or Repeat all episodes alongside Shuffle. Switching scope keeps the current sentence playing.
 
 Each sentence loses credit by local calendar day using the FSRS forgetting curve and its card stability (one day if unrated). The story and episode percentages are the floor of the mean of their sentence scores. Only full completion earns 100%. Reaching 100% earns the day once. Five consecutive earned days unlock the Hall of Fame, retained in the review history even if scores fall later. Back up your history to preserve it.
 

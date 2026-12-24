@@ -68,15 +68,14 @@ export function Library({
               : "Reach 100% five days in a row"}
           </summary>
           <p>
-            Mark a sentence Understood or finish it in Continuous Viewing for
-            100% today. Struggling? A left swipe resets that sentence to zero.
-            Review it to recover.
+            Only Smart Feed counts. Mark a sentence Understood for 100% today. A
+            left swipe resets it to zero. Finish an episode to move to the next
+            unfinished one.
           </p>
           <p>
-            Scores average all sentences and fade each day with estimated
-            retention. Listening counts as practice without changing your
-            flashcard schedule. Complete the whole story on five consecutive
-            local days to keep the trophy permanently.
+            Scores fade daily with estimated retention. Continuous Viewing only
+            counts toward playback statistics. Complete the whole story on five
+            consecutive local days to keep the trophy permanently.
           </p>
         </details>
         {buttons("")}

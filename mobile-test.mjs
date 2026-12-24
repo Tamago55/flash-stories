@@ -78,6 +78,19 @@ try {
                   target_vocabulary_ids: [],
                   narration_segments: [],
                 });
+            if (name === "review_events") {
+              for (const [id, action] of [
+                ["12", "Listen"],
+                ["13", "Good"],
+              ]) {
+                t.put({
+                  scene_id: JSON.stringify(["old", id]),
+                  action,
+                  timestamp: new Date(),
+                  playback_completion: 1,
+                });
+              }
+            }
             if (name === "assets")
               t.put({
                 id: "illustrations/0.jpg",
@@ -142,6 +155,46 @@ try {
   await p.waitForSelector(".badge");
   assert.match(await p.locator(".badge").innerText(), /Part 13/);
   await p.waitForSelector(".captions");
+  assert.match(await p.locator(".badge b").innerText(), / 0%/);
+  const click = (name) => p.getByRole("button", { name, exact: true }).click();
+  const atPart = (n) =>
+    p.waitForFunction(
+      (n) =>
+        document
+          .querySelector(".badge span")
+          ?.textContent.includes("Part " + n + " ·"),
+      n,
+    );
+  await click("Understood");
+  await atPart(15);
+  await click("Stories");
+  const launch = p.locator(".unit").nth(14).locator(".launch button");
+  await launch.last().click();
+  const range = p.getByLabel("Repeat range");
+  assert.equal(await range.inputValue(), "episode");
+  await click("Next scene");
+  await atPart(15);
+  await range.selectOption("all");
+  await click("Next scene");
+  await atPart(16);
+  await range.selectOption("episode");
+  await click("Next scene");
+  await atPart(16);
+  assert(
+    await p.evaluate(
+      () =>
+        document.documentElement.scrollWidth <= innerWidth &&
+        document.querySelector(".listening").getBoundingClientRect().bottom <=
+          document.querySelector("nav").getBoundingClientRect().top,
+    ),
+  );
+  await click("Stories");
+  await launch.first().click();
+  await atPart(15);
+  assert.match(await p.locator(".badge b").innerText(), / 0%/);
+  console.log(
+    "PASS Smart Feed skips finished episodes and listening scope switches",
+  );
   const list = process.argv.slice(2);
   const samples = list.length
     ? (

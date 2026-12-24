@@ -16,6 +16,7 @@ export const defaults = {
   music: 0.24,
   speed: 1,
   motion: true,
+  repeatAll: false,
   voices: {} as Record<string, string>,
 };
 export type Prefs = typeof defaults;

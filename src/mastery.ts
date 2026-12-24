@@ -19,10 +19,7 @@ export function mastery(
   let day = -1;
   // A backup may group events by sentence. Break timestamp ties by insertion order.
   const ordered = events
-    .filter(
-      (e) =>
-        ids.has(e.scene_id) && ["Good", "Again", "Listen"].includes(e.action),
-    )
+    .filter((e) => ids.has(e.scene_id) && ["Good", "Again"].includes(e.action))
     .reverse()
     .sort((a, b) => +a.timestamp - +b.timestamp || a.id - b.id);
   for (const e of ordered) {
@@ -84,4 +81,24 @@ export function summary(items: { id: string }[], scores: Map<string, number>) {
       values.reduce((a, b) => a + b, 0) / Math.max(1, items.length),
     ),
   };
+}
+
+// Search once around the story, starting with the requested episode.
+export function unfinishedEpisode(
+  episodes: { id: string }[],
+  scenes: { id: string; episode_id: string }[],
+  scores: Map<string, number>,
+  start: string,
+) {
+  const remaining = new Set(
+    scenes.filter((s) => scores.get(s.id) !== 100).map((s) => s.episode_id),
+  );
+  const index = Math.max(
+    0,
+    episodes.findIndex((e) => e.id === start),
+  );
+  for (let i = 0; i < episodes.length; i++) {
+    const id = episodes[(index + i) % episodes.length].id;
+    if (remaining.has(id)) return id;
+  }
 }

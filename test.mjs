@@ -143,22 +143,22 @@ try {
   await p.locator(".story").first().click();
   await p.waitForFunction(() => audible());
   await p.waitForSelector(".film img");
-  await p.waitForTimeout(300);
+  // Replay during the first utterance, before screenshots or UI checks can trigger the speech timeout.
+  await p.waitForFunction(() => log.length > 0);
+  await click("Replay");
+  await p.waitForFunction(() => log.length >= 3);
+  assert.deepEqual(await p.evaluate(() => log), ["de-DE", "de-DE", "en-US"]);
+  await p.waitForFunction(
+    () =>
+      getComputedStyle(document.querySelector(".film img")).transform !==
+      "none",
+  );
   await p.screenshot({ path: "/tmp/lang-mobile.png" });
   assert(await p.evaluate(() => document.body.scrollWidth <= 390));
   await click("Kaffee");
   await p.getByText("der Kaffee").waitFor();
   await click("Close");
 
-  await p.waitForFunction(() => log.length > 0);
-  await click("Replay");
-  await p.waitForFunction(() => log.length >= 3);
-  await p.waitForFunction(
-    () =>
-      getComputedStyle(document.querySelector(".film img")).transform !==
-      "none",
-  );
-  assert.deepEqual(await p.evaluate(() => log), ["de-DE", "de-DE", "en-US"]);
   await click("Understood");
   await p.waitForFunction(() =>
     document.querySelector("h1").innerText.includes("Kanal"),
