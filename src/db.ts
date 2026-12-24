@@ -65,7 +65,7 @@ export async function record(
 ) {
   const p = table("progress"),
     e = table("review_events");
-  await db.transaction("rw", p, e, async () => {
+  return db.transaction("rw", p, e, async () => {
     const now = new Date(),
       x = (await p.get(scene_id)) ?? {
         scene_id,
@@ -75,7 +75,7 @@ export async function record(
     if (action === "View" || action === "Play") {
       x.exposure_count++;
       x.last_viewed_at = now;
-    } else {
+    } else if (action !== "Listen") {
       const card = scheduler.next(
         x.fsrs_state ?? createEmptyCard(now),
         now,
@@ -91,7 +91,9 @@ export async function record(
       });
     }
     await p.put(x);
-    await e.add({ scene_id, action, timestamp: now, playback_completion });
+    const event = { scene_id, action, timestamp: now, playback_completion };
+    const id = await e.add(event);
+    return { ...event, id };
   });
 }
 export const day = 86400000;

@@ -1,3 +1,5 @@
+import { Library } from "./library";
+import { localDay, mastery, summary } from "./mastery";
 import { enableMusic } from "./music";
 import { activate } from "./db";
 import { Progress } from "./progress";
@@ -103,6 +105,16 @@ function App({ initial }: { initial: Data }) {
     [auto, start] = useState(false),
     [serial, bump] = useState(0);
   const { scenes, d, progress, characters, words, events } = data;
+  const [today, setToday] = useState(() => localDay(new Date()));
+  useEffect(() => {
+    const refresh = () => setToday(localDay(new Date()));
+    const timer = setInterval(refresh, 15000);
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", refresh);
+    };
+  }, []);
   const line = scenes.filter((x) => !episode || x.episode_id === episode);
   const order =
     mode === 0
@@ -136,7 +148,7 @@ function App({ initial }: { initial: Data }) {
     start(false);
     if (n !== 0) load().then(change);
   }
-  function begin(n: number, e = episode) {
+  function begin(n: number, e = episode, first?: string) {
     enableMusic();
     choose(n);
     story(e);
@@ -144,11 +156,13 @@ function App({ initial }: { initial: Data }) {
     bag.current = [];
     const pool = scenes.filter((x) => !e || x.episode_id === e);
     select(
-      n === 0
-        ? feed(pool, progress, [])[0].id
-        : !shuffle
-          ? pool[0].id
-          : randomScene(pool),
+      first
+        ? first
+        : n === 0
+          ? feed(pool, progress, [])[0].id
+          : !shuffle
+            ? pool[0].id
+            : randomScene(pool),
     );
     go(0);
     start(true);
@@ -173,7 +187,8 @@ function App({ initial }: { initial: Data }) {
     pending.current = true;
     try {
       if (action) {
-        await record(key(d, s.id), action, r);
+        const event = await record(key(d, s.id), action, r);
+        events.unshift(event);
         progress.set(s.id, await table("progress").get(key(d, s.id)));
       }
       const prev = dir < 0 && past.length,
@@ -270,51 +285,7 @@ function App({ initial }: { initial: Data }) {
                 </select>
               </label>
             }
-            <div className="cover">
-              <Picture s={order[0]} d={d} />
-              <div>
-                <small>
-                  {order[0].cefr_level} · {line.length} sentences
-                </small>
-                <h2>{episode || data.m.story?.title || data.m.dataset_name}</h2>
-              </div>
-            </div>
-            <label>
-              Episode
-              <select
-                value={episode}
-                onChange={(e) => {
-                  story(e.target.value);
-                  history([]);
-                }}
-              >
-                <option value="">All episodes</option>
-                {data.episodes.map((x) => (
-                  <option key={x.id} value={x.id}>
-                    {x.id} ({x.count})
-                  </option>
-                ))}
-              </select>
-            </label>
-            {[Layers, Loop].map((Icon, i) => (
-              <button key={i} className="story panel" onClick={() => begin(i)}>
-                <Icon />
-                <div>
-                  {modes[i]}
-                  <small>
-                    {
-                      [
-                        "Flashcards with spaced repetition",
-                        shuffle
-                          ? "Hands-free · Shuffle on"
-                          : "Hands-free · In order",
-                      ][i]
-                    }
-                  </small>
-                </div>
-                <Play />
-              </button>
-            ))}
+            <Library key={d} data={data} today={today} begin={begin} />
             <a
               className="sample"
               href="https://github.com/Tamago55/flash-stories/releases/download/sample-v1/Berlin-Diaries.zip"
@@ -478,7 +449,7 @@ function Reader({
   const { d, m, characters, words, scenes } = data;
   const player = usePlayer(serial, d, s, p, m, characters, auto, () => {
     if (mode === 0) return false;
-    move(1);
+    move(1, "Listen", 1);
     return true;
   });
   const { playing, toggle, replay, fraction, english, warning } = player;
@@ -524,6 +495,15 @@ function Reader({
       ])
         if (path) asset(d, path).then((b) => b?.slice(0, 65536).arrayBuffer());
   }, [serial]);
+  const today = localDay(new Date());
+  const { score, episodePercent } = React.useMemo(() => {
+    const { scores } = mastery(data, today);
+    const group = scenes.filter((x) => x.episode_id === s.episode_id);
+    return {
+      score: scores.get(s.id),
+      episodePercent: summary(group, scores).percent,
+    };
+  }, [data, serial, today, s]);
   const rate = (good: boolean) => move(1, good ? "Good" : "Again", fraction);
   const Icon = [Layers, Loop][mode];
   const targets = words.filter((w) => s.target_vocabulary_ids.includes(w.id));
@@ -604,8 +584,10 @@ function Reader({
             <Picture d={d} s={s} fraction={fraction} motion={p.motion} />
           </div>
           <div className="badge">
-            <b>{s.cefr_level}</b>
-            {s.episode_id}
+            <b>Sentence {score}%</b>
+            <span>
+              {s.episode_id} · {episodePercent}%
+            </span>
           </div>
           <div className="controls">
             <div className="line">

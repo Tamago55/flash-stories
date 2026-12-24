@@ -95,13 +95,7 @@ try {
   );
   await p.goto(url);
   await p.waitForSelector(".story");
-  assert.equal(
-    await p
-      .getByRole("combobox", { name: "Episode", exact: true })
-      .locator("option")
-      .count(),
-    30,
-  );
+  assert.equal(await p.locator(".unit").count(), 29);
   await p.getByRole("button", { name: "Settings", exact: true }).click();
   await p.getByLabel("Story type").selectOption("writing");
   await p.waitForFunction(
@@ -137,7 +131,16 @@ try {
     7,
   );
   console.log("PASS migration, story types, history");
-  await p.locator(".story").first().click();
+  const ep = p.locator(".unit").nth(12);
+  await ep.locator(".metric").click();
+  assert.equal(await ep.locator(".sentence").count(), 1);
+  assert.equal(await ep.locator(".launch button").count(), 2);
+  assert(
+    await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+  );
+  await ep.locator(".launch button").first().click();
+  await p.waitForSelector(".badge");
+  assert.match(await p.locator(".badge").innerText(), /Part 13/);
   await p.waitForSelector(".captions");
   const list = process.argv.slice(2);
   const samples = list.length

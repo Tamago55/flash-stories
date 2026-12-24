@@ -45,3 +45,11 @@ See [package.schema.json](package.schema.json) for the combined JSON structure, 
 Each ZIP represents one story. Give each story its own stable `dataset_id`. The optional manifest field `"story": {"id":"work","title":"At work","kind":"listening"}` controls the title and category. Supported categories are listening, speaking, writing and other. Settings lets you change the category. It does not change playback.
 
 Within a story, group scenes by `episode_id` and use a global sequence across episodes. The first scene determines episode order. Existing packages become individual stories on upgrade, retaining their review history. A course with multiple episodes only needs one import.
+
+### Daily progress
+
+Expand an episode to see each sentence or tap a sentence to start there. Smart Feed awards 100% for Understood and resets the sentence to zero for Again. Continuous Viewing awards 100% only on completion. Skips and playback starts do not count. Listening does not change flashcard ratings. Prior playback starts cannot establish completion.
+
+Each sentence loses credit by local calendar day using the FSRS forgetting curve and its card stability (one day if unrated). The story and episode percentages are the floor of the mean of their sentence scores. Only full completion earns 100%. Reaching 100% earns the day once. Five consecutive earned days unlock the Hall of Fame, retained in the review history even if scores fall later. Back up your history to preserve it.
+
+Run `node mastery-test.mjs` to check decay, streaks and recovery.

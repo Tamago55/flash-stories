@@ -153,7 +153,7 @@ const backup = z.object({
     z.object({
       id: z.number(),
       scene_id: z.string(),
-      action: z.enum(["View", "Play", "Good", "Again"]),
+      action: z.enum(["View", "Play", "Listen", "Good", "Again"]),
       timestamp: date,
       playback_completion: z.number(),
     }),

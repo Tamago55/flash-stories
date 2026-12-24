@@ -110,7 +110,7 @@ try {
               active = null;
               u.onend();
             },
-            log.length === 1 ? 15000 : 350,
+            log.length === 1 ? 180000 : 350,
           );
         },
       },
@@ -305,7 +305,7 @@ try {
   await p.evaluate(() => navigator.serviceWorker.ready.then(() => true));
   await p.context().setOffline(true);
   await p.reload();
-  await p.waitForSelector(".cover img");
+  await p.waitForSelector(".unit");
   await click("Stories");
   await p.locator(".story").nth(1).click();
   await p.waitForFunction(() => tracks.some((a) => !a.loop && !a.paused));
@@ -328,9 +328,10 @@ try {
     await p
       .getByRole("combobox", { name: "Story", exact: true })
       .selectOption("berlin");
-    await p.waitForFunction(
-      () =>
-        document.querySelector(".cover h2").textContent === "Berlin Diaries",
+    await p.waitForFunction(() =>
+      document
+        .querySelector("label select")
+        .selectedOptions[0].textContent.includes("Berlin Diaries"),
     );
   }
   console.log("PASS");
